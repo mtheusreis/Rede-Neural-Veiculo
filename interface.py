@@ -34,98 +34,110 @@ def resposta(inp):
     return decisao, prev[0]
 
 pygame.init()
-LARGURA, ALTURA = 800, 600
-tela = pygame.display.set_mode((LARGURA, ALTURA))
+L, A = 800, 600
+t = pygame.display.set_mode((L, A))
 pygame.display.set_caption("Veículo autonomo - Rede Neural")
-relogio = pygame.time.Clock()
+re = pygame.time.Clock()
 
-BRANCO = (255, 255, 255)
-PRETO = (0, 0, 0)
-VERMELHO = (255, 0, 0)
-AZUL = (0, 100, 255)
+C_F = (18, 18, 24)
+C_P = (24, 25, 32)
+C_L = (40, 42, 54)
+C_O = (32, 34, 44)
+C_V = (235, 50, 70)
+C_S = (46, 213, 115)
+C_T = (220, 225, 235)
+C_B = (180, 40, 60)
 
-carro_w, carro_h = 40, 60
-carro_x = LARGURA // 2 - carro_w // 2
-carro_y = ALTURA // 2 - carro_h // 2
+c_w, c_h = 40, 60
+c_x = L // 2 - c_w // 2
+c_y = A // 2 - c_h // 2
 
-obstaculos = [
+o = [
     pygame.Rect(300, -100, 50, 50),
     pygame.Rect(450, -300, 60, 40),
     pygame.Rect(200, -500, 80, 50)
 ]
-velocidade_obstaculos = 4
+v_o = 4
 
-angulos_sensores = [-90, -45, 0, 45, 90]
-ALCANCE_SENSOR = 200.0
+a_s = [-90, -45, 0, 45, 90]
+A_S = 200.0
 
-rodando = True
-fonte = pygame.font.SysFont(None, 24)
+ro = True
+f = pygame.font.SysFont("Consolas", 18)
 
-while rodando:
-    tela.fill(BRANCO)
+while ro:
+    t.fill(C_F)
+    pygame.draw.rect(t, C_P, (50, 0, L - 100, A))
+    pygame.draw.line(t, C_L, (50, 0), (50, A), 2)
+    pygame.draw.line(t, C_L, (L - 50, 0), (L - 50, A), 2)
 
-    for evento in pygame.event.get():
-        if evento.type == pygame.QUIT:
-            rodando = False
+    for e in pygame.event.get():
+        if e.type == pygame.QUIT:
+            ro = False
 
-    for obs in obstaculos:
-        obs.y += velocidade_obstaculos
-        if obs.y > ALTURA:
-            obs.y = -100
-            obs.x = np.random.randint(100, LARGURA - 100)
+    for ob in o:
+        ob.y += v_o
+        if ob.y > A:
+            ob.y = -100
+            ob.x = np.random.randint(60, L - 140)
 
-    valores_sensores = []
-    pontos_fim_sensores = []  
-    centro_carro = (carro_x + carro_w // 2, carro_y + carro_h // 2)
+    v_s = []
+    p_f_s = []  
+    c_c = (c_x + c_w // 2, c_y + c_h // 2)
 
-    for angulo in angulos_sensores:
-        rad = math.radians(angulo - 90) 
-        distancia_detectada = ALCANCE_SENSOR
+    for an in a_s:
+        rad = math.radians(an - 90) 
+        d_d = A_S
         
-        for d in range(0, int(ALCANCE_SENSOR), 5):
-            px = centro_carro[0] + math.cos(rad) * d
-            py = centro_carro[1] + math.sin(rad) * d
+        for d in range(0, int(A_S), 5):
+            px = c_c[0] + math.cos(rad) * d
+            py = c_c[1] + math.sin(rad) * d
             
-            ponto_colisao = False
-            for obs in obstaculos:
-                if obs.collidepoint(px, py):
-                    distancia_detectada = d
-                    ponto_colisao = True
+            p_c = False
+            for ob in o:
+                if ob.collidepoint(px, py):
+                    d_d = d
+                    p_c = True
                     break
-            if ponto_colisao:
+            if p_c:
                 break
 
-        sensor_normalizado = distancia_detectada / ALCANCE_SENSOR
-        valores_sensores.append(sensor_normalizado)
+        s_n = d_d / A_S
+        v_s.append(s_n)
 
-        fim_x = centro_carro[0] + math.cos(rad) * distancia_detectada
-        fim_y = centro_carro[1] + math.sin(rad) * distancia_detectada
-        pontos_fim_sensores.append((fim_x, fim_y))
+        f_x = c_c[0] + math.cos(rad) * d_d
+        f_y = c_c[1] + math.sin(rad) * d_d
+        p_f_s.append(((f_x, f_y), s_n))
 
-    array_entrada = np.array([valores_sensores])
-    decisao, probs = resposta(array_entrada)
+    a_e = np.array([v_s])
+    d, pr = resposta(a_e)
 
-    if decisao == 0 and carro_x > 50:   
-        carro_x -= 5
-    elif decisao == 2 and carro_x < LARGURA - 90: 
-        carro_x += 5
+    if d == 0 and c_x > 50:   
+        c_x -= 5
+    elif d == 2 and c_x < L - 50 - c_w: 
+        c_x += 5
 
-    for obs in obstaculos:
-        pygame.draw.rect(tela, PRETO, obs)
+    for p_f, dist_norm in p_f_s:
+        cor_raio = C_B if dist_norm < 0.4 else C_S
+        pygame.draw.line(t, cor_raio, c_c, p_f, 1)
+        pygame.draw.circle(t, cor_raio, (int(p_f[0]), int(p_f[1])), 3)
 
-    for ponto_fim in pontos_fim_sensores:
-        pygame.draw.line(tela, AZUL, centro_carro, ponto_fim, 2)
+    for ob in o:
+        pygame.draw.rect(t, C_O, ob, border_radius=6)
+        pygame.draw.rect(t, C_B, ob, width=1, border_radius=6)
 
-    rect_carro = pygame.Rect(carro_x, carro_y, carro_w, carro_h)
-    pygame.draw.rect(tela, VERMELHO, rect_carro)
+    r_c = pygame.Rect(c_x, c_y, c_w, c_h)
+    pygame.draw.rect(t, C_V, r_c, border_radius=8)
+    r_detalhe = pygame.Rect(c_x + 6, c_y + 12, c_w - 12, 18)
+    pygame.draw.rect(t, (35, 38, 48), r_detalhe, border_radius=4)
 
-    txt_sensores = fonte.render(f"sensores: {np.round(valores_sensores, 2)}", True, PRETO)
-    txt_saida = fonte.render(f"saidas [Esq, Fre, Dir]: {np.round(probs, 2)}", True, PRETO)
+    t_s = f.render(f"sensores: {np.round(v_s, 2)}", True, C_T)
+    t_sa = f.render(f"saidas:   {np.round(pr, 2)}", True, C_V)
 
-    tela.blit(txt_sensores, (10, 10))
-    tela.blit(txt_saida, (10, 35))
+    t.blit(t_s, (15, 15))
+    t.blit(t_sa, (15, 38))
 
     pygame.display.flip()
-    relogio.tick(60)
+    re.tick(60)
 
 pygame.quit()
